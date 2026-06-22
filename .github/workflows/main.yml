@@ -1,0 +1,46 @@
+name: RDP
+
+on: [workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Install Tailscale
+        run: |
+          curl -L https://pkgs.tailscale.com/stable/tailscale-setup-latest-amd64.msi -o tailscale.msi
+          msiexec /i tailscale.msi /quiet /qn
+
+      - name: Auth and connect Tailscale
+        run: |
+          & "C:\Program Files\Tailscale\tailscale.exe" up --authkey tskey-auth-kC1jGwnEPs11CNTRL-XjHNS1nQzqWpZpw3aFCXqWGZCBhUT8fz
+          Start-Sleep -Seconds 10
+          $ip = & "C:\Program Files\Tailscale\tailscale.exe" ip -4
+          "TAILSCALE_IP=$ip" | Out-File -FilePath $env:GITHUB_ENV -Append
+          echo "===================================="
+          echo "RDP CONNECTION DETAILS:"
+          echo "Server: $ip"
+          echo "Username: kamel123"
+          echo "Password: Myp@ssw0rd123!"
+          echo "===================================="
+
+      - name: Create RDP user
+        run: |
+          net user kamel123 Myp@ssw0rd123! /add
+          net localgroup administrators kamel123 /add
+
+      - name: Enable RDP
+        run: |
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name 'fDenyTSConnections' -Value 0
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+
+      - name: Keep alive
+        run: |
+          echo "===================================="
+          echo "RDP CONNECTION DETAILS:"
+          echo "Server: $env:TAILSCALE_IP"
+          echo "Username: kamel123"
+          echo "Password: Myp@ssw0rd123!"
+          echo "===================================="
+          echo "Runner is connected. RDP to the IP above."
+          Start-Sleep -Seconds 21600
